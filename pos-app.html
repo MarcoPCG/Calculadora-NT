@@ -1,0 +1,1549 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>POS Encomendas</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f7f3ea;
+        --paper: #fffdf8;
+        --white: #ffffff;
+        --ink: #2b261f;
+        --muted: #746b5f;
+        --line: #ded6c7;
+        --green: #2f6f5e;
+        --green-dark: #245548;
+        --red: #a23c35;
+        --shadow: 0 18px 42px rgba(46, 38, 29, 0.13);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family:
+          Arial, Helvetica, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+      }
+
+      button,
+      input,
+      textarea {
+        font: inherit;
+      }
+
+      button {
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .app {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 390px;
+        gap: 22px;
+        padding: 22px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        font-size: clamp(1.75rem, 2.6vw, 2.35rem);
+        line-height: 1.05;
+      }
+
+      .subtitle {
+        color: var(--muted);
+        margin-top: 6px;
+      }
+
+      .search {
+        width: min(330px, 100%);
+        min-height: 46px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--white);
+        padding: 12px 14px;
+        outline: none;
+      }
+
+      .search:focus {
+        border-color: var(--green);
+        box-shadow: 0 0 0 3px rgba(47, 111, 94, 0.16);
+      }
+
+      .category-list {
+        display: grid;
+        gap: 16px;
+      }
+
+      .category {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 14px;
+      }
+
+      .category-padaria {
+        background: #fff7dc;
+      }
+
+      .category-pastelaria {
+        background: #fde9e2;
+      }
+
+      .category-ovos {
+        background: #eef3cf;
+      }
+
+      .category-fermentados {
+        background: #e1f0ed;
+      }
+
+      .category-doces {
+        background: #f3e7fa;
+      }
+
+      .category-licores {
+        background: #eadfd2;
+      }
+
+      .category-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+
+      .category-title h2 {
+        font-size: 1.12rem;
+      }
+
+      .category-count {
+        min-width: 34px;
+        text-align: center;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.7);
+        padding: 4px 10px;
+        font-weight: 800;
+      }
+
+      .product-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+      }
+
+      .product-button {
+        min-height: 96px;
+        border: 1px solid rgba(93, 78, 58, 0.2);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.88);
+        padding: 13px;
+        text-align: left;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-shadow: 0 8px 18px rgba(46, 38, 29, 0.06);
+      }
+
+      .product-button:hover,
+      .product-button:focus-visible {
+        border-color: rgba(47, 111, 94, 0.62);
+        outline: none;
+      }
+
+      .product-name {
+        font-weight: 800;
+        line-height: 1.2;
+      }
+
+      .product-price {
+        color: var(--green-dark);
+        font-weight: 850;
+        margin-top: 10px;
+      }
+
+      .cart {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+        padding: 18px;
+        align-self: start;
+        position: sticky;
+        top: 22px;
+        max-height: calc(100vh - 44px);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .cart-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 14px;
+      }
+
+      .pill {
+        min-width: 34px;
+        border-radius: 999px;
+        background: #e5efe8;
+        color: var(--green-dark);
+        font-weight: 850;
+        text-align: center;
+        padding: 4px 10px;
+      }
+
+      .empty {
+        color: var(--muted);
+        padding: 34px 4px;
+        line-height: 1.45;
+      }
+
+      .customer-box {
+        display: grid;
+        gap: 7px;
+        border-bottom: 1px solid var(--line);
+        padding: 14px 0;
+      }
+
+      .customer-box label {
+        color: var(--muted);
+        font-size: 0.92rem;
+        font-weight: 800;
+      }
+
+      .customer-box input {
+        width: 100%;
+        min-height: 42px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+        padding: 10px 12px;
+        outline: none;
+      }
+
+      .customer-box input:focus {
+        border-color: var(--green);
+        box-shadow: 0 0 0 3px rgba(47, 111, 94, 0.14);
+      }
+
+      .cart-list {
+        overflow: auto;
+        padding: 12px 2px;
+      }
+
+      .cart-item {
+        display: grid;
+        gap: 10px;
+        padding: 12px 0;
+        border-bottom: 1px solid rgba(222, 214, 199, 0.9);
+      }
+
+      .cart-item-main {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .cart-item-name {
+        font-weight: 800;
+        line-height: 1.25;
+      }
+
+      .cart-item-detail {
+        display: block;
+        color: var(--muted);
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-top: 2px;
+      }
+
+      .subtotal {
+        font-weight: 900;
+        white-space: nowrap;
+      }
+
+      .qty-row {
+        display: grid;
+        grid-template-columns: 40px 48px 40px minmax(40px, 1fr);
+        gap: 7px;
+        align-items: center;
+      }
+
+      .small-button,
+      .remove-button {
+        min-height: 38px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+        cursor: pointer;
+        font-weight: 900;
+      }
+
+      .small-button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .remove-button {
+        color: var(--red);
+        justify-self: end;
+        min-width: 40px;
+      }
+
+      .qty {
+        text-align: center;
+        font-weight: 900;
+      }
+
+      .totals {
+        border-top: 1px solid var(--line);
+        padding-top: 16px;
+        margin-top: auto;
+      }
+
+      .total-line {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        font-size: 1.28rem;
+        font-weight: 950;
+      }
+
+      .actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 14px;
+      }
+
+      .primary,
+      .secondary {
+        min-height: 48px;
+        border-radius: 8px;
+        cursor: pointer;
+        border: 1px solid transparent;
+        font-weight: 900;
+      }
+
+      .primary {
+        grid-column: span 2;
+        background: var(--green);
+        color: white;
+      }
+
+      .primary:disabled,
+      .secondary:disabled {
+        cursor: not-allowed;
+        opacity: 0.45;
+      }
+
+      .secondary {
+        background: #fff;
+        border-color: var(--line);
+        color: var(--ink);
+      }
+
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(31, 27, 22, 0.44);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        z-index: 10;
+      }
+
+      .modal-backdrop.is-open {
+        display: flex;
+      }
+
+      .modal {
+        width: min(620px, 100%);
+        max-height: min(760px, calc(100vh - 36px));
+        overflow: auto;
+        background: var(--paper);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--line);
+        padding: 18px;
+      }
+
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        align-items: start;
+        margin-bottom: 14px;
+      }
+
+      .modal-header p {
+        color: var(--muted);
+        margin-top: 4px;
+      }
+
+      .receipt-box {
+        width: 100%;
+        min-height: 210px;
+        resize: vertical;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+        padding: 14px;
+        line-height: 1.45;
+        white-space: pre-wrap;
+      }
+
+      .receipt-preview {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 18px;
+        margin-bottom: 12px;
+      }
+
+      .report-filters {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+
+      .report-filters label {
+        display: grid;
+        gap: 6px;
+        color: var(--muted);
+        font-weight: 800;
+      }
+
+      .report-filters input {
+        min-height: 42px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+        padding: 9px 11px;
+      }
+
+      .report-summary {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .summary-card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px;
+      }
+
+      .summary-card span {
+        display: block;
+        color: var(--muted);
+        font-size: 0.86rem;
+        font-weight: 800;
+      }
+
+      .summary-card strong {
+        display: block;
+        margin-top: 3px;
+        font-size: 1.15rem;
+      }
+
+      .ticket-list {
+        display: grid;
+        gap: 10px;
+        max-height: 360px;
+        overflow: auto;
+      }
+
+      .ticket-card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px;
+      }
+
+      .ticket-card h3 {
+        font-size: 1rem;
+        margin-bottom: 5px;
+      }
+
+      .ticket-card p {
+        color: var(--muted);
+        line-height: 1.35;
+        margin-top: 4px;
+      }
+
+      .report-print-actions {
+        display: flex;
+        justify-content: end;
+        margin-bottom: 12px;
+      }
+
+      .printed-report {
+        width: 100%;
+        max-width: 190mm;
+        color: #111;
+      }
+
+      .printed-report h1 {
+        font-size: 22px;
+        margin-bottom: 4px;
+      }
+
+      .printed-report .report-meta {
+        color: #555;
+        margin-bottom: 16px;
+      }
+
+      .printed-report .report-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 14px;
+      }
+
+      .printed-report th,
+      .printed-report td {
+        border-bottom: 1px solid #ccc;
+        padding: 8px 6px;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      .printed-report th:last-child,
+      .printed-report td:last-child {
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      .receipt {
+        max-width: 420px;
+        margin: 0 auto;
+        color: #191612;
+        background: #fff;
+      }
+
+      .receipt-logo {
+        display: block;
+        width: 128px;
+        height: auto;
+        margin: 0 auto 10px;
+      }
+
+      .receipt-title {
+        text-align: center;
+        font-size: 1.1rem;
+        letter-spacing: 0;
+        margin: 0;
+      }
+
+      .receipt-meta {
+        text-align: center;
+        color: #665d52;
+        margin: 5px 0 14px;
+        font-size: 0.92rem;
+      }
+
+      .receipt-client {
+        border-top: 1px solid #ddd3c4;
+        border-bottom: 1px solid #ddd3c4;
+        padding: 9px 0;
+        margin-bottom: 10px;
+        font-weight: 800;
+      }
+
+      .receipt-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+        padding: 7px 0;
+        border-bottom: 1px solid #eee7dd;
+      }
+
+      .receipt-row-name {
+        font-weight: 800;
+      }
+
+      .receipt-row-detail {
+        display: block;
+        color: #665d52;
+        font-size: 0.86rem;
+        font-weight: 600;
+        margin-top: 2px;
+      }
+
+      .receipt-row-price {
+        font-weight: 900;
+        white-space: nowrap;
+      }
+
+      .receipt-total {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        border-top: 2px solid #191612;
+        margin-top: 12px;
+        padding-top: 10px;
+        font-size: 1.18rem;
+        font-weight: 950;
+      }
+
+      .receipt-thanks {
+        text-align: center;
+        color: #665d52;
+        margin-top: 14px;
+        font-weight: 750;
+      }
+
+      .modal-actions {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-top: 12px;
+      }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 22px;
+        transform: translateX(-50%);
+        background: #25211b;
+        color: #fff;
+        border-radius: 8px;
+        padding: 12px 16px;
+        box-shadow: var(--shadow);
+        font-weight: 800;
+        z-index: 20;
+      }
+
+      @media print {
+        body * {
+          visibility: hidden;
+        }
+
+        .print-area,
+        .print-area * {
+          visibility: visible;
+        }
+
+        .print-area {
+          position: absolute;
+          inset: 0 auto auto 0;
+          width: 80mm;
+          padding: 10mm;
+          color: #000;
+          background: #fff;
+          font-family: Arial, Helvetica, sans-serif;
+          line-height: 1.35;
+        }
+
+        .print-area .receipt {
+          max-width: none;
+        }
+
+        .print-area .receipt-logo {
+          width: 34mm;
+        }
+
+        .print-area.report-print {
+          width: 210mm;
+          padding: 12mm;
+        }
+      }
+
+      .print-area {
+        display: none;
+      }
+
+      @media print {
+        .print-area {
+          display: block;
+        }
+      }
+
+      @media (max-width: 940px) {
+        .app {
+          grid-template-columns: 1fr;
+          padding: 16px;
+        }
+
+        .cart {
+          position: static;
+          max-height: none;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .topbar {
+          align-items: stretch;
+          flex-direction: column;
+        }
+
+        .product-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .modal-actions {
+          grid-template-columns: 1fr;
+        }
+
+        .report-filters,
+        .report-summary {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <section aria-label="Produtos">
+        <div class="topbar">
+          <div>
+            <h1>Produtos</h1>
+            <p class="subtitle">Escolha os produtos. Os artigos ao peso pedem gramas.</p>
+          </div>
+          <input id="search" class="search" type="search" placeholder="Procurar produto" />
+        </div>
+
+        <div id="categoryList" class="category-list"></div>
+      </section>
+
+      <aside class="cart" aria-label="Encomenda">
+        <div class="cart-header">
+          <h2>Encomenda</h2>
+          <span id="itemCount" class="pill">0</span>
+        </div>
+
+        <div class="customer-box">
+          <label for="customerName">Cliente</label>
+          <input id="customerName" type="text" placeholder="Nome do cliente" autocomplete="off" />
+        </div>
+
+        <div id="cartList" class="cart-list">
+          <p class="empty">Ainda não há produtos na encomenda.</p>
+        </div>
+
+        <div class="totals">
+          <div class="total-line">
+            <span>Total</span>
+            <strong id="totalValue">0,00 €</strong>
+          </div>
+
+          <div class="actions">
+            <button id="finalizeButton" class="primary" type="button" disabled>Finalizar / Talão</button>
+            <button id="clearButton" class="secondary" type="button" disabled>Limpar</button>
+            <button id="printButton" class="secondary" type="button" disabled>Imprimir</button>
+            <button id="reportButton" class="secondary" type="button">Talões</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <section id="receiptModal" class="modal-backdrop" aria-hidden="true">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="receiptTitle">
+        <div class="modal-header">
+          <div>
+            <h2 id="receiptTitle">Talão da encomenda</h2>
+            <p>Copie para o WhatsApp ou abra diretamente o WhatsApp.</p>
+          </div>
+          <button id="closeModalButton" class="small-button" type="button">X</button>
+        </div>
+
+        <div id="receiptPreview" class="receipt-preview"></div>
+        <textarea id="receiptText" class="receipt-box" readonly></textarea>
+
+        <div class="modal-actions">
+          <button id="copyButton" class="primary" type="button">Copiar talão</button>
+          <button id="whatsappButton" class="secondary" type="button">WhatsApp</button>
+          <button id="saveReceiptButton" class="secondary" type="button">Gravar</button>
+          <button id="receiptPrintButton" class="secondary" type="button">PDF / Imprimir</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="reportModal" class="modal-backdrop" aria-hidden="true">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+        <div class="modal-header">
+          <div>
+            <h2 id="reportTitle">Talões emitidos</h2>
+            <p>Resumo e listagem por datas.</p>
+          </div>
+          <button id="closeReportButton" class="small-button" type="button">X</button>
+        </div>
+
+        <div class="report-filters">
+          <label>
+            De
+            <input id="reportStartDate" type="date" />
+          </label>
+          <label>
+            Até
+            <input id="reportEndDate" type="date" />
+          </label>
+        </div>
+
+        <div class="report-print-actions">
+          <button id="printReportButton" class="secondary" type="button">Imprimir resumo</button>
+        </div>
+
+        <div id="reportSummary" class="report-summary"></div>
+        <div id="ticketList" class="ticket-list"></div>
+      </div>
+    </section>
+
+    <div id="printArea" class="print-area"></div>
+    <div id="toast" class="toast" hidden></div>
+
+    <script>
+      const categorySections = [
+        {
+          name: "Padaria",
+          className: "category-padaria",
+          products: [
+            { name: "Pão", price: 4.65 },
+            { name: "Pão 0%Trigo", price: 5.65 },
+            { name: "Focaccia", price: 4.65 }
+          ]
+        },
+        {
+          name: "Pastelaria",
+          className: "category-pastelaria",
+          products: [
+            { name: "Arrufadinhas", price: 1.3 },
+            { name: "Banana Bread", price: 5.5 },
+            { name: "Bolo de Maçã", price: 14, weighted: true },
+            { name: "Bolo s/ Trigo", price: 20 },
+            { name: "Borrachões (150g)", price: 4 },
+            { name: "Borrachões (Kg)", price: 14.27, weighted: true },
+            { name: "Brioche", price: 4.75 },
+            { name: "Brownie", price: 5.5 },
+            { name: "Cookies Choc", price: 0.4 },
+            { name: "Cookies Nat", price: 0.35 },
+            { name: "Crakers 300g", price: 7.75 },
+            { name: "Escangalhado", price: 22, weighted: true },
+            { name: "Rolinhos", price: 1.35 },
+            { name: "Trança", price: 10.2, weighted: true }
+          ]
+        },
+        {
+          name: "Ovos",
+          className: "category-ovos",
+          products: [{ name: "Ovos d'Quinta BIO", price: 4.5, unit: "dúzia" }]
+        },
+        {
+          name: "Fermentados",
+          className: "category-fermentados",
+          products: [
+            { name: "Chucrute", price: 5 },
+            { name: "Kimchi", price: 6.9 },
+            { name: "Manteiga de Amêndoa", price: 5.15 },
+            { name: "Manteiga de Miso", price: 3 },
+            { name: "Massa Pimentão", price: 4.5 },
+            { name: "Miso 100g", price: 3.8 },
+            { name: "Pesto", price: 5.15 },
+            { name: "Queijo Philadelfia", price: 5.15 },
+            { name: "Queijos Vegan", price: 6 },
+            { name: "Vinagre Artesanal 200ml", price: 4.5 }
+          ]
+        },
+        {
+          name: "Doces",
+          className: "category-doces",
+          products: [
+            { name: "Chutney 250", price: 5.15 },
+            { name: "Cx Conjunto", price: 10.7 },
+            { name: "Compota Extra", price: 5.15 }
+          ]
+        },
+        {
+          name: "Licores",
+          className: "category-licores",
+          products: [
+            { name: "Licores (200ml)", price: 5 },
+            { name: "Licores (500ml)", price: 8 }
+          ]
+        }
+      ];
+
+      const products = categorySections.flatMap((category, categoryIndex) =>
+        [...category.products]
+          .sort((a, b) => a.name.localeCompare(b.name, "pt-PT"))
+          .map((product, productIndex) => ({
+            ...product,
+            id: `${categoryIndex + 1}-${productIndex + 1}`,
+            category: category.name
+          }))
+      );
+
+      const state = {
+        cart: [],
+        customerName: "",
+        search: "",
+        receipt: "",
+        receiptHtml: "",
+        currentReceiptId: null
+      };
+
+      const categoryList = document.getElementById("categoryList");
+      const cartList = document.getElementById("cartList");
+      const itemCount = document.getElementById("itemCount");
+      const totalValue = document.getElementById("totalValue");
+      const searchInput = document.getElementById("search");
+      const customerNameInput = document.getElementById("customerName");
+      const finalizeButton = document.getElementById("finalizeButton");
+      const clearButton = document.getElementById("clearButton");
+      const printButton = document.getElementById("printButton");
+      const reportButton = document.getElementById("reportButton");
+      const receiptModal = document.getElementById("receiptModal");
+      const receiptPreview = document.getElementById("receiptPreview");
+      const receiptText = document.getElementById("receiptText");
+      const closeModalButton = document.getElementById("closeModalButton");
+      const copyButton = document.getElementById("copyButton");
+      const whatsappButton = document.getElementById("whatsappButton");
+      const saveReceiptButton = document.getElementById("saveReceiptButton");
+      const receiptPrintButton = document.getElementById("receiptPrintButton");
+      const reportModal = document.getElementById("reportModal");
+      const closeReportButton = document.getElementById("closeReportButton");
+      const reportStartDate = document.getElementById("reportStartDate");
+      const reportEndDate = document.getElementById("reportEndDate");
+      const reportSummary = document.getElementById("reportSummary");
+      const ticketList = document.getElementById("ticketList");
+      const printReportButton = document.getElementById("printReportButton");
+      const printArea = document.getElementById("printArea");
+      const toast = document.getElementById("toast");
+
+      function formatCurrency(value) {
+        return new Intl.NumberFormat("pt-PT", {
+          style: "currency",
+          currency: "EUR"
+        }).format(value);
+      }
+
+      function formatPrice(product) {
+        if (product.weighted) return `${formatCurrency(product.price)} / Kg`;
+        if (product.unit) return `${formatCurrency(product.price)} / ${product.unit}`;
+        return formatCurrency(product.price);
+      }
+
+      function normalizeText(value) {
+        return value
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function showToast(text) {
+        toast.textContent = text;
+        toast.hidden = false;
+        window.setTimeout(() => {
+          toast.hidden = true;
+        }, 2600);
+      }
+
+      function getTotal() {
+        return state.cart.reduce((sum, item) => sum + item.subtotal, 0);
+      }
+
+      function getItemCount() {
+        return state.cart.reduce((sum, item) => sum + item.qty, 0);
+      }
+
+      function getStoredTickets() {
+        try {
+          return JSON.parse(localStorage.getItem("nobreterraTickets") || "[]");
+        } catch (error) {
+          return [];
+        }
+      }
+
+      function setStoredTickets(tickets) {
+        localStorage.setItem("nobreterraTickets", JSON.stringify(tickets));
+      }
+
+      function toDateInputValue(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+      }
+
+      function downloadText(filename, text) {
+        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function createTicketRecord() {
+        const now = new Date();
+        const id = `${now.getTime()}`;
+        return {
+          id,
+          createdAt: now.toISOString(),
+          date: toDateInputValue(now),
+          customerName: state.customerName.trim(),
+          items: state.cart.map((item) => ({
+            name: item.name,
+            qty: item.qty,
+            grams: item.grams || null,
+            price: item.price,
+            unit: item.unit || "",
+            weighted: Boolean(item.weighted),
+            subtotal: item.subtotal
+          })),
+          total: getTotal(),
+          text: state.receipt
+        };
+      }
+
+      function saveCurrentTicket() {
+        if (state.currentReceiptId || !state.receipt) return;
+
+        const ticket = createTicketRecord();
+        const tickets = getStoredTickets();
+        tickets.push(ticket);
+        setStoredTickets(tickets);
+        state.currentReceiptId = ticket.id;
+      }
+
+      function addProduct(product) {
+        if (product.weighted) {
+          const gramsValue = window.prompt(`Gramas de ${product.name}:`, "100");
+          if (!gramsValue) return;
+
+          const grams = Number(String(gramsValue).replace(",", "."));
+          if (!Number.isFinite(grams) || grams <= 0) {
+            showToast("Peso inválido. Introduza um valor em gramas.");
+            return;
+          }
+
+          state.cart.push({
+            ...product,
+            cartId: `${product.id}-${Date.now()}`,
+            grams,
+            qty: 1,
+            subtotal: (grams / 1000) * product.price
+          });
+          state.currentReceiptId = null;
+          renderCart();
+          return;
+        }
+
+        const existing = state.cart.find((item) => item.id === product.id && !item.weighted);
+        if (existing) {
+          existing.qty += 1;
+          existing.subtotal = existing.qty * existing.price;
+        } else {
+          state.cart.push({
+            ...product,
+            cartId: product.id,
+            qty: 1,
+            subtotal: product.price
+          });
+        }
+
+        state.currentReceiptId = null;
+        renderCart();
+      }
+
+      function updateQty(cartId, delta) {
+        state.cart = state.cart
+          .map((item) => {
+            if (item.cartId !== cartId) return item;
+            const newQty = item.qty + delta;
+            if (newQty <= 0) return null;
+            return {
+              ...item,
+              qty: newQty,
+              subtotal: newQty * item.price
+            };
+          })
+          .filter(Boolean);
+
+        state.currentReceiptId = null;
+        renderCart();
+      }
+
+      function removeItem(cartId) {
+        state.cart = state.cart.filter((item) => item.cartId !== cartId);
+        state.currentReceiptId = null;
+        renderCart();
+      }
+
+      function clearCart() {
+        state.cart = [];
+        state.receipt = "";
+        state.receiptHtml = "";
+        state.currentReceiptId = null;
+        renderCart();
+        closeReceipt();
+      }
+
+      function buildReceipt() {
+        const now = new Date();
+        const date = now.toLocaleDateString("pt-PT");
+        const time = now.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
+        const lines = ["TALÃO DE ENCOMENDA", `${date} ${time}`];
+
+        if (state.customerName.trim()) {
+          lines.push(`Cliente: ${state.customerName.trim()}`);
+        }
+
+        lines.push("", "Produtos:");
+
+        state.cart.forEach((item) => {
+          if (item.weighted) {
+            lines.push(
+              `- ${item.name} (${item.grams} g x ${formatCurrency(item.price)}/Kg): ${formatCurrency(
+                item.subtotal
+              )}`
+            );
+          } else {
+            const unitText = item.unit ? ` / ${item.unit}` : "";
+            lines.push(
+              `- ${item.name} (${item.qty} x ${formatCurrency(item.price)}${unitText}): ${formatCurrency(
+                item.subtotal
+              )}`
+            );
+          }
+        });
+
+        lines.push("", `TOTAL A PAGAR: ${formatCurrency(getTotal())}`, "", "Obrigado.");
+        return lines.join("\n");
+      }
+
+      function buildReceiptHtml() {
+        const now = new Date();
+        const date = now.toLocaleDateString("pt-PT");
+        const time = now.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
+        const customer = state.customerName.trim();
+
+        const rows = state.cart
+          .map((item) => {
+            const detail = item.weighted
+              ? `${item.grams} g x ${formatCurrency(item.price)} / Kg`
+              : `${item.qty} x ${formatCurrency(item.price)}${item.unit ? ` / ${item.unit}` : ""}`;
+
+            return `
+              <div class="receipt-row">
+                <div>
+                  <span class="receipt-row-name">${escapeHtml(item.name)}</span>
+                  <span class="receipt-row-detail">${escapeHtml(detail)}</span>
+                </div>
+                <span class="receipt-row-price">${formatCurrency(item.subtotal)}</span>
+              </div>
+            `;
+          })
+          .join("");
+
+        return `
+          <article class="receipt">
+            <h1 class="receipt-title">Talão de Encomenda</h1>
+            <p class="receipt-meta">${date} · ${time}</p>
+            ${customer ? `<div class="receipt-client">Cliente: ${escapeHtml(customer)}</div>` : ""}
+            ${rows}
+            <div class="receipt-total">
+              <span>Total a pagar</span>
+              <strong>${formatCurrency(getTotal())}</strong>
+            </div>
+            <p class="receipt-thanks">Obrigado.</p>
+          </article>
+        `;
+      }
+
+      function openReceipt() {
+        if (!state.cart.length) return;
+        state.receipt = buildReceipt();
+        state.receiptHtml = buildReceiptHtml();
+        receiptText.value = state.receipt;
+        receiptPreview.innerHTML = state.receiptHtml;
+        printArea.innerHTML = state.receiptHtml;
+        saveCurrentTicket();
+        receiptModal.classList.add("is-open");
+        receiptModal.setAttribute("aria-hidden", "false");
+      }
+
+      function closeReceipt() {
+        receiptModal.classList.remove("is-open");
+        receiptModal.setAttribute("aria-hidden", "true");
+      }
+
+      async function copyReceipt() {
+        if (!state.receipt) return;
+
+        try {
+          await navigator.clipboard.writeText(state.receipt);
+          showToast("Talão copiado.");
+        } catch (error) {
+          receiptText.focus();
+          receiptText.select();
+          document.execCommand("copy");
+          showToast("Talão copiado.");
+        }
+      }
+
+      function openWhatsapp() {
+        if (!state.receipt) return;
+        const url = `https://wa.me/?text=${encodeURIComponent(state.receipt)}`;
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+
+      function saveReceiptToDisk() {
+        if (!state.receipt) return;
+        const date = toDateInputValue(new Date());
+        const customer = state.customerName.trim()
+          ? `-${normalizeText(state.customerName.trim()).replace(/[^a-z0-9]+/g, "-")}`
+          : "";
+        downloadText(`talao-${date}${customer}.txt`, state.receipt);
+        showToast("Talão gravado.");
+      }
+
+      function printReceipt() {
+        if (!state.receipt) {
+          state.receipt = buildReceipt();
+          state.receiptHtml = buildReceiptHtml();
+          saveCurrentTicket();
+        }
+        printArea.innerHTML = state.receiptHtml;
+        window.print();
+      }
+
+      function getFilteredTickets() {
+        const tickets = getStoredTickets();
+        const start = reportStartDate.value || "0000-01-01";
+        const end = reportEndDate.value || "9999-12-31";
+        return tickets
+          .filter((ticket) => ticket.date >= start && ticket.date <= end)
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      }
+
+      function renderReport() {
+        const tickets = getFilteredTickets();
+        const total = tickets.reduce((sum, ticket) => sum + ticket.total, 0);
+        const productCount = tickets.reduce(
+          (sum, ticket) => sum + ticket.items.reduce((itemSum, item) => itemSum + (item.qty || 1), 0),
+          0
+        );
+
+        reportSummary.innerHTML = `
+          <div class="summary-card">
+            <span>Talões</span>
+            <strong>${tickets.length}</strong>
+          </div>
+          <div class="summary-card">
+            <span>Produtos</span>
+            <strong>${productCount}</strong>
+          </div>
+          <div class="summary-card">
+            <span>Total</span>
+            <strong>${formatCurrency(total)}</strong>
+          </div>
+        `;
+
+        ticketList.innerHTML = "";
+
+        if (!tickets.length) {
+          const empty = document.createElement("p");
+          empty.className = "empty";
+          empty.textContent = "Não há talões neste intervalo.";
+          ticketList.appendChild(empty);
+          return;
+        }
+
+        tickets.forEach((ticket) => {
+          const created = new Date(ticket.createdAt);
+          const items = ticket.items
+            .map((item) => {
+              const detail = item.weighted ? `${item.grams} g` : `${item.qty} un.`;
+              return `${escapeHtml(item.name)} (${escapeHtml(detail)})`;
+            })
+            .join(", ");
+
+          const card = document.createElement("article");
+          card.className = "ticket-card";
+          card.innerHTML = `
+            <h3>${created.toLocaleDateString("pt-PT")} · ${created.toLocaleTimeString("pt-PT", {
+              hour: "2-digit",
+              minute: "2-digit"
+            })} · ${formatCurrency(ticket.total)}</h3>
+            <p><strong>Cliente:</strong> ${escapeHtml(ticket.customerName || "Sem nome")}</p>
+            <p><strong>Produtos:</strong> ${items}</p>
+          `;
+          ticketList.appendChild(card);
+        });
+      }
+
+      function buildReportHtml() {
+        const tickets = getFilteredTickets();
+        const total = tickets.reduce((sum, ticket) => sum + ticket.total, 0);
+        const productCount = tickets.reduce(
+          (sum, ticket) => sum + ticket.items.reduce((itemSum, item) => itemSum + (item.qty || 1), 0),
+          0
+        );
+        const start = reportStartDate.value || "início";
+        const end = reportEndDate.value || "fim";
+
+        const rows = tickets
+          .map((ticket) => {
+            const created = new Date(ticket.createdAt);
+            const items = ticket.items
+              .map((item) => {
+                const detail = item.weighted ? `${item.grams} g` : `${item.qty} un.`;
+                return `${escapeHtml(item.name)} (${escapeHtml(detail)})`;
+              })
+              .join("<br>");
+
+            return `
+              <tr>
+                <td>${created.toLocaleDateString("pt-PT")} ${created.toLocaleTimeString("pt-PT", {
+                  hour: "2-digit",
+                  minute: "2-digit"
+                })}</td>
+                <td>${escapeHtml(ticket.customerName || "Sem nome")}</td>
+                <td>${items}</td>
+                <td>${formatCurrency(ticket.total)}</td>
+              </tr>
+            `;
+          })
+          .join("");
+
+        return `
+          <section class="printed-report">
+            <h1>Resumo de Talões Emitidos</h1>
+            <p class="report-meta">Período: ${escapeHtml(start)} a ${escapeHtml(end)}</p>
+            <div class="report-summary">
+              <div class="summary-card">
+                <span>Talões</span>
+                <strong>${tickets.length}</strong>
+              </div>
+              <div class="summary-card">
+                <span>Produtos</span>
+                <strong>${productCount}</strong>
+              </div>
+              <div class="summary-card">
+                <span>Total</span>
+                <strong>${formatCurrency(total)}</strong>
+              </div>
+            </div>
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Cliente</th>
+                  <th>Produtos</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${
+                  rows ||
+                  `<tr><td colspan="4" style="text-align:left;">Não há talões neste intervalo.</td></tr>`
+                }
+              </tbody>
+            </table>
+          </section>
+        `;
+      }
+
+      function printReport() {
+        printArea.classList.add("report-print");
+        printArea.innerHTML = buildReportHtml();
+        window.print();
+        window.setTimeout(() => {
+          printArea.classList.remove("report-print");
+        }, 300);
+      }
+
+      function openReport() {
+        const today = toDateInputValue(new Date());
+        if (!reportStartDate.value) reportStartDate.value = today;
+        if (!reportEndDate.value) reportEndDate.value = today;
+        renderReport();
+        reportModal.classList.add("is-open");
+        reportModal.setAttribute("aria-hidden", "false");
+      }
+
+      function closeReport() {
+        reportModal.classList.remove("is-open");
+        reportModal.setAttribute("aria-hidden", "true");
+      }
+
+      function renderProducts() {
+        const query = normalizeText(state.search.trim());
+        categoryList.innerHTML = "";
+
+        categorySections.forEach((category) => {
+          const visibleProducts = products
+            .filter((product) => product.category === category.name)
+            .filter((product) => !query || normalizeText(product.name).includes(query));
+
+          if (!visibleProducts.length) return;
+
+          const section = document.createElement("section");
+          section.className = `category ${category.className}`;
+
+          const header = document.createElement("div");
+          header.className = "category-title";
+          header.innerHTML = `<h2>${category.name}</h2><span class="category-count">${visibleProducts.length}</span>`;
+          section.appendChild(header);
+
+          const grid = document.createElement("div");
+          grid.className = "product-grid";
+
+          visibleProducts.forEach((product) => {
+            const button = document.createElement("button");
+            button.className = "product-button";
+            button.type = "button";
+            button.innerHTML = `
+              <span class="product-name">${product.name}</span>
+              <span class="product-price">${formatPrice(product)}</span>
+            `;
+            button.addEventListener("click", () => addProduct(product));
+            grid.appendChild(button);
+          });
+
+          section.appendChild(grid);
+          categoryList.appendChild(section);
+        });
+      }
+
+      function renderCart() {
+        const hasItems = state.cart.length > 0;
+        cartList.innerHTML = "";
+
+        if (!hasItems) {
+          const empty = document.createElement("p");
+          empty.className = "empty";
+          empty.textContent = "Ainda não há produtos na encomenda.";
+          cartList.appendChild(empty);
+        } else {
+          state.cart.forEach((item) => {
+            const row = document.createElement("div");
+            row.className = "cart-item";
+
+            const detail = item.weighted
+              ? `${item.grams} g · ${formatCurrency(item.price)} / Kg`
+              : `${item.qty} x ${formatCurrency(item.price)}${item.unit ? ` / ${item.unit}` : ""}`;
+
+            row.innerHTML = `
+              <div class="cart-item-main">
+                <span class="cart-item-name">
+                  ${item.name}
+                  <span class="cart-item-detail">${detail}</span>
+                </span>
+                <span class="subtotal">${formatCurrency(item.subtotal)}</span>
+              </div>
+              <div class="qty-row">
+                <button class="small-button decrease" type="button" ${item.weighted ? "disabled" : ""}>-</button>
+                <span class="qty">${item.qty}</span>
+                <button class="small-button increase" type="button" ${item.weighted ? "disabled" : ""}>+</button>
+                <button class="remove-button remove" type="button">X</button>
+              </div>
+            `;
+
+            row.querySelector(".decrease").addEventListener("click", () => updateQty(item.cartId, -1));
+            row.querySelector(".increase").addEventListener("click", () => updateQty(item.cartId, 1));
+            row.querySelector(".remove").addEventListener("click", () => removeItem(item.cartId));
+            cartList.appendChild(row);
+          });
+        }
+
+        itemCount.textContent = String(getItemCount());
+        totalValue.textContent = formatCurrency(getTotal());
+        finalizeButton.disabled = !hasItems;
+        clearButton.disabled = !hasItems;
+        printButton.disabled = !hasItems;
+      }
+
+      searchInput.addEventListener("input", (event) => {
+        state.search = event.target.value;
+        renderProducts();
+      });
+
+      customerNameInput.addEventListener("input", (event) => {
+        state.customerName = event.target.value;
+        state.currentReceiptId = null;
+        if (receiptModal.classList.contains("is-open")) {
+          openReceipt();
+        }
+      });
+
+      finalizeButton.addEventListener("click", openReceipt);
+      clearButton.addEventListener("click", clearCart);
+      printButton.addEventListener("click", () => {
+        state.receipt = buildReceipt();
+        state.receiptHtml = buildReceiptHtml();
+        printReceipt();
+      });
+      closeModalButton.addEventListener("click", closeReceipt);
+      copyButton.addEventListener("click", copyReceipt);
+      whatsappButton.addEventListener("click", openWhatsapp);
+      saveReceiptButton.addEventListener("click", saveReceiptToDisk);
+      receiptPrintButton.addEventListener("click", printReceipt);
+      reportButton.addEventListener("click", openReport);
+      closeReportButton.addEventListener("click", closeReport);
+      reportStartDate.addEventListener("input", renderReport);
+      reportEndDate.addEventListener("input", renderReport);
+      printReportButton.addEventListener("click", printReport);
+
+      receiptModal.addEventListener("click", (event) => {
+        if (event.target === receiptModal) closeReceipt();
+      });
+
+      reportModal.addEventListener("click", (event) => {
+        if (event.target === reportModal) closeReport();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          closeReceipt();
+          closeReport();
+        }
+      });
+
+      renderProducts();
+      renderCart();
+    </script>
+  </body>
+</html>
